@@ -1,0 +1,29 @@
+from telegram import Update
+from telegram.ext import ApplicationBuilder, MessageHandler, filters, ContextTypes
+from PIL import Image
+import os
+
+TOKEN = os.environ.get("BOT_TOKEN")
+
+async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    photo = update.message.photo[-1]
+    file = await photo.get_file()
+
+    jpg_path = "image.jpg"
+    pdf_path = "output.pdf"
+
+    await file.download_to_drive(jpg_path)
+
+    img = Image.open(jpg_path)
+    img = img.convert("RGB")
+    img.save(pdf_path)
+
+    await update.message.reply_document(document=open(pdf_path, "rb"))
+
+    os.remove(jpg_path)
+    os.remove(pdf_path)
+
+app = ApplicationBuilder().token(TOKEN).build()
+app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+
+app.run_polling()
